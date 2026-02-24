@@ -12,13 +12,15 @@ def main_menu():
     return keyboard
 
 def contact_menu():
+    # شماره رو بدون +98 و با 0 نمایش میدیم
+    phone_display = PHONE.replace("+98", "0")
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📱 تماس تلفنی", url=f"tel:{PHONE}")],
-        [InlineKeyboardButton(text="📧 ایمیل", url=f"mailto:{EMAIL}")],
+        [InlineKeyboardButton(text=f"📱 {phone_display}", callback_data="show_phone")],
+        [InlineKeyboardButton(text=f"📧 {EMAIL}", callback_data="show_email")],
         [InlineKeyboardButton(text="📸 اینستاگرام", url=f"https://instagram.com/{INSTAGRAM}")],
         [InlineKeyboardButton(text="✈️ کانال تلگرام", url=f"https://t.me/{TELEGRAM_CHANNEL}")],
         [InlineKeyboardButton(text="📍 آدرس روی نقشه", url=GOOGLE_MAP)],
-        [InlineKeyboardButton(text=f"🕐 ساعت کاری: {WORK_HOURS}", callback_data="noop")],
+        [InlineKeyboardButton(text=f"🕐 {WORK_HOURS}", callback_data="noop")],
         [InlineKeyboardButton(text="🔙 بازگشت", callback_data="back_main")],
     ])
     return keyboard

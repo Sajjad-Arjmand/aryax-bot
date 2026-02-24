@@ -1,8 +1,8 @@
 from aiogram import Router, F
-from aiogram.filters import CommandStart, Command
+from aiogram.filters import CommandStart
 from aiogram.types import Message, CallbackQuery
 from keyboards.keyboards import main_menu, contact_menu, back_to_main
-from config import SHOP_NAME, ADDRESS, WORK_HOURS
+from config import SHOP_NAME, ADDRESS, WORK_HOURS, PHONE, EMAIL
 
 router = Router()
 
@@ -34,6 +34,25 @@ async def contact(callback: CallbackQuery):
         "یکی از گزینه‌های زیر را انتخاب کنید:"
     )
     await callback.message.edit_text(text, reply_markup=contact_menu(), parse_mode="HTML")
+    await callback.answer()
+
+@router.callback_query(F.data == "show_phone")
+async def show_phone(callback: CallbackQuery):
+    phone_display = PHONE.replace("+98", "0")
+    await callback.message.answer(
+        f"📱 برای تماس روی شماره زیر کلیک کنید:\n\n"
+        f"{phone_display}",
+        reply_markup=back_to_main()
+    )
+    await callback.answer()
+
+@router.callback_query(F.data == "show_email")
+async def show_email(callback: CallbackQuery):
+    await callback.message.answer(
+        f"📧 برای ارسال ایمیل روی آدرس زیر کلیک کنید:\n\n"
+        f"{EMAIL}",
+        reply_markup=back_to_main()
+    )
     await callback.answer()
 
 @router.callback_query(F.data == "noop")
