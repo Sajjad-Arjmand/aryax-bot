@@ -6,6 +6,7 @@ from services.ai_service import ask_ai
 from keyboards.keyboards import support_keyboard, back_to_main
 from config import ADMIN_CHAT_ID
 from aiogram import Bot
+import logging
 
 router = Router()
 
@@ -30,7 +31,6 @@ async def support_start(callback: CallbackQuery, state: FSMContext):
 async def handle_support_message(message: Message, state: FSMContext):
     user_text = message.text.strip()
     
-    # نمایش در حال تایپ
     await message.bot.send_chat_action(message.chat.id, "typing")
     
     data = await state.get_data()
@@ -38,7 +38,6 @@ async def handle_support_message(message: Message, state: FSMContext):
     
     response = await ask_ai(user_text, history)
     
-    # بروزرسانی تاریخچه
     history.append({"role": "user", "content": user_text})
     history.append({"role": "assistant", "content": response})
     if len(history) > 12:
@@ -58,22 +57,26 @@ async def human_support(callback: CallbackQuery, state: FSMContext, bot: Bot):
     user = callback.from_user
     username = f"@{user.username}" if user.username else str(user.id)
     
-    # اطلاع به ادمین
+    # اطلاع به ادمین - با مدیریت خطا
     if ADMIN_CHAT_ID:
-        await bot.send_message(
-            ADMIN_CHAT_ID,
-            f"🆘 <b>درخواست پشتیبان انسانی</b>\n\n"
-            f"👤 کاربر: {user.full_name}\n"
-            f"🔗 آیدی: {username}\n"
-            f"🆔 Chat ID: {user.id}\n\n"
-            f"برای پاسخ: /reply_{user.id}",
-            parse_mode="HTML"
-        )
+        try:
+            await bot.send_message(
+                ADMIN_CHAT_ID,
+                f"🆘 <b>درخواست پشتیبان انسانی</b>\n\n"
+                f"👤 کاربر: {user.full_name}\n"
+                f"🔗 آیدی: {username}\n"
+                f"🆔 Chat ID: {user.id}\n\n"
+                f"برای پاسخ: /reply_{user.id}",
+                parse_mode="HTML"
+            )
+        except Exception as e:
+            logging.error(f"خطا در ارسال پیام به ادمین: {e}")
+            # ادامه میدیم حتی اگه پیام به ادمین نرسید
     
     await callback.message.edit_text(
         "👨‍💼 <b>درخواست شما ثبت شد!</b>\n\n"
         "همکاران ما در اسرع وقت با شما در تماس خواهند بود.\n\n"
-        f"⏰ ساعات کاری: همه روزه به جز جمعه، ۸ الی ۱۵\n\n"
+        "⏰ ساعات کاری: همه روزه به جز جمعه، ۸ الی ۱۵\n\n"
         "در همین بازه زمانی می‌توانید با شماره زیر هم تماس بگیرید:\n"
         "📱 05632017323",
         parse_mode="HTML",

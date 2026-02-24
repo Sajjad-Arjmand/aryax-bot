@@ -12,15 +12,17 @@ def main_menu():
     return keyboard
 
 def contact_menu():
-    # شماره رو بدون +98 و با 0 نمایش میدیم
-    phone_display = PHONE.replace("+98", "0")
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=f"📱 {phone_display}", callback_data="show_phone")],
-        [InlineKeyboardButton(text=f"📧 {EMAIL}", callback_data="show_email")],
-        [InlineKeyboardButton(text="📸 اینستاگرام", url=f"https://instagram.com/{INSTAGRAM}")],
-        [InlineKeyboardButton(text="✈️ کانال تلگرام", url=f"https://t.me/{TELEGRAM_CHANNEL}")],
+        [
+            InlineKeyboardButton(text="📱 تماس تلفنی", callback_data="show_phone"),
+            InlineKeyboardButton(text="📧 ارسال ایمیل", callback_data="show_email"),
+        ],
+        [
+            InlineKeyboardButton(text="📸 اینستاگرام", url=f"https://instagram.com/{INSTAGRAM}"),
+            InlineKeyboardButton(text="✈️ تلگرام", url=f"https://t.me/{TELEGRAM_CHANNEL}"),
+        ],
         [InlineKeyboardButton(text="📍 آدرس روی نقشه", url=GOOGLE_MAP)],
-        [InlineKeyboardButton(text=f"🕐 {WORK_HOURS}", callback_data="noop")],
+        [InlineKeyboardButton(text=f"🕐 ساعات کاری: {WORK_HOURS}", callback_data="noop")],
         [InlineKeyboardButton(text="🔙 بازگشت", callback_data="back_main")],
     ])
     return keyboard
@@ -30,10 +32,14 @@ def shop_menu():
         [InlineKeyboardButton(text="🔍 جستجوی محصول", callback_data="search_product")],
         [InlineKeyboardButton(text="📦 همه محصولات", callback_data="products_all_1")],
         [InlineKeyboardButton(text="🔥 پرفروش‌ترین‌ها", callback_data="products_best_1")],
-        [InlineKeyboardButton(text="🖼 تابلو شاسی", callback_data="cat_شاسی")],
-        [InlineKeyboardButton(text="🎵 تابلو موزیکال", callback_data="cat_موزیکال")],
-        [InlineKeyboardButton(text="✅ تابلو آماده", callback_data="products_ready_1")],
-        [InlineKeyboardButton(text="🎨 تابلو سفارشی", callback_data="products_custom_1")],
+        [
+            InlineKeyboardButton(text="🖼 تابلو شاسی", callback_data="cat_شاسی"),
+            InlineKeyboardButton(text="🎵 تابلو موزیکال", callback_data="cat_موزیکال"),
+        ],
+        [
+            InlineKeyboardButton(text="✅ تابلو آماده", callback_data="products_ready_1"),
+            InlineKeyboardButton(text="🎨 تابلو سفارشی", callback_data="products_custom_1"),
+        ],
         [InlineKeyboardButton(text="🔙 بازگشت", callback_data="back_main")],
     ])
     return keyboard
