@@ -1,6 +1,7 @@
 # 🤖 ربات تلگرام آریاکس
 
 ## ساختار پروژه
+
 ```
 aryax_bot/
 ├── main.py                  # فایل اصلی
@@ -26,18 +27,20 @@ aryax_bot/
 ## راه‌اندازی روی Railway
 
 ### ۱. فایل .env بساز
+
 ```
 BOT_TOKEN=توکن ربات از BotFather
 WC_URL=https://aryax.art
 WC_KEY=ck_کلید_ووکامرس
 WC_SECRET=cs_کلید_ووکامرس
 AVALAI_API_KEY=کلید_اولای
-ZARINPAL_MERCHANT=مرچنت_زرین_پال
+ZIBAL_MERCHANT=مرچنت_زیبال
 ADMIN_CHAT_ID=آیدی_عددی_تلگرام_ادمین
 CALLBACK_URL=https://آدرس-railway-شما.railway.app
 ```
 
 ### ۲. آپلود روی Railway
+
 1. ثبت‌نام در railway.app
 2. New Project → Deploy from GitHub
 3. ریپوزیتوری رو آپلود کن
@@ -45,6 +48,7 @@ CALLBACK_URL=https://آدرس-railway-شما.railway.app
 5. دیپلوی!
 
 ### ۳. یا اجرا لوکال
+
 ```bash
 pip install -r requirements.txt
 python main.py
@@ -53,10 +57,11 @@ python main.py
 ---
 
 ## قابلیت‌ها
+
 - 🛒 نمایش و جستجوی محصولات از WooCommerce
 - 🛍 سبد خرید در ربات
 - 📦 ثبت سفارش کامل
-- 💳 پرداخت آنلاین با ZarinPal
+- 💳 پرداخت آنلاین با Zibal
 - 📦 پیگیری وضعیت سفارش
 - 🤖 پشتیبانی هوشمند با AI (Avalai)
 - 👨‍💼 اتصال به پشتیبان انسانی
@@ -65,8 +70,11 @@ python main.py
 ---
 
 ## پشتیبانی ادمین
+
 برای پاسخ به کاربران از داخل ربات:
+
 ```
 /reply_CHAT_ID متن پیام
 ```
+
 مثال: `/reply_123456789 سلام، سفارشتون ارسال شد`
