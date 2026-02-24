@@ -1,4 +1,5 @@
 import aiohttp
+import time
 from config import AVALAI_API_KEY
 from services.woocommerce import get_all_site_content
 
@@ -19,13 +20,16 @@ SYSTEM_PROMPT = """تو دستیار هوشمند فروشگاه آریاکس ه
 اگر جواب سوالی را نمی‌دانستی، بگو که با پشتیبانی تماس بگیرند.
 پاسخ‌ها را کوتاه و مفید نگه دار."""
 
-# Cache اطلاعات سایت
+# Cache اطلاعات سایت - هر ۱ ساعت آپدیت میشه
 _site_content_cache = None
+_cache_time = 0
+CACHE_TTL = 3600  # ۱ ساعت
 
 async def get_site_context():
-    global _site_content_cache
-    if not _site_content_cache:
+    global _site_content_cache, _cache_time
+    if not _site_content_cache or time.time() - _cache_time > CACHE_TTL:
         _site_content_cache = await get_all_site_content()
+        _cache_time = time.time()
     return _site_content_cache
 
 async def ask_ai(user_message: str, conversation_history: list = None) -> str:
@@ -34,7 +38,6 @@ async def ask_ai(user_message: str, conversation_history: list = None) -> str:
         
         messages = []
         
-        # Add conversation history
         if conversation_history:
             messages.extend(conversation_history[-6:])  # آخرین 6 پیام
         

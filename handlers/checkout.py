@@ -2,8 +2,8 @@ from aiogram import Router, F
 from aiogram.types import CallbackQuery, Message, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from services.woocommerce import create_order, format_price
-from services.payment import request_payment
+from services.woocommerce import create_order, format_price, update_order_status
+from services.payment import request_payment, verify_payment
 from keyboards.keyboards import back_to_main
 from config import ADMIN_CHAT_ID
 from aiogram import Bot
@@ -150,13 +150,22 @@ async def confirm_payment(callback: CallbackQuery, state: FSMContext, bot: Bot):
     )
     
     if payment_result['success']:
+        # ذخیره track_id برای تأیید بعدی
+        await state.update_data(
+            track_id=payment_result['track_id'],
+            order_id=order_id,
+            order_total=total
+        )
+        
         text = (
             f"✅ <b>سفارش شماره {order_id} ثبت شد!</b>\n\n"
             f"💰 مبلغ قابل پرداخت: {format_price(total)}\n\n"
-            "برای تکمیل خرید روی دکمه پرداخت کلیک کنید:"
+            "برای تکمیل خرید روی دکمه پرداخت کلیک کنید:\n\n"
+            "⚠️ بعد از پرداخت، برای تأیید سفارش دکمه «تأیید پرداخت» را بزنید."
         )
         pay_kb = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="💳 پرداخت آنلاین", url=payment_result['url'])],
+            [InlineKeyboardButton(text="✅ تأیید پرداخت", callback_data=f"verify_pay_{order_id}_{payment_result['track_id']}_{total}")],
             [InlineKeyboardButton(text="🏠 منوی اصلی", callback_data="back_main")],
         ])
         await callback.message.edit_text(text, reply_markup=pay_kb, parse_mode="HTML")
@@ -182,4 +191,54 @@ async def confirm_payment(callback: CallbackQuery, state: FSMContext, bot: Bot):
     
     # پاک کردن سبد
     await state.update_data(cart=[])
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("verify_pay_"))
+async def verify_pay_callback(callback: CallbackQuery, bot: Bot):
+    """تأیید پرداخت بعد از برگشت کاربر"""
+    parts = callback.data.split("_")
+    # verify_pay_{order_id}_{track_id}_{total}
+    order_id = parts[2]
+    track_id = parts[3]
+    total = int(parts[4])
+    
+    await callback.message.edit_text("⏳ در حال تأیید پرداخت...")
+    
+    result = await verify_payment(track_id=track_id, amount_toman=total)
+    
+    if result['success']:
+        # آپدیت وضعیت سفارش در ووکامرس
+        await update_order_status(
+            order_id=order_id,
+            status="processing",
+            transaction_id=result['ref_id']
+        )
+        
+        text = (
+            f"🎉 <b>پرداخت تأیید شد!</b>\n\n"
+            f"✅ سفارش شماره {order_id} با موفقیت ثبت و پرداخت شد.\n"
+            f"🔖 کد پیگیری: {result['ref_id']}\n\n"
+            "همکاران ما در اسرع وقت سفارش شما را ارسال خواهند کرد."
+        )
+        await callback.message.edit_text(text, reply_markup=back_to_main(), parse_mode="HTML")
+        
+        # اطلاع پرداخت موفق به ادمین
+        if ADMIN_CHAT_ID:
+            await bot.send_message(
+                ADMIN_CHAT_ID,
+                f"💚 <b>پرداخت موفق</b>\n"
+                f"سفارش #{order_id} پرداخت شد.\n"
+                f"کد پیگیری: {result['ref_id']}",
+                parse_mode="HTML"
+            )
+    else:
+        text = (
+            f"❌ <b>پرداخت تأیید نشد</b>\n\n"
+            f"سفارش شماره {order_id} ثبت شده ولی پرداخت تأیید نشد.\n\n"
+            "اگر مبلغ از حساب کسر شده، با پشتیبانی تماس بگیرید:\n"
+            "📱 05632017323"
+        )
+        await callback.message.edit_text(text, reply_markup=back_to_main(), parse_mode="HTML")
+    
     await callback.answer()
