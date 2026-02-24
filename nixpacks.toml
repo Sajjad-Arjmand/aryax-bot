@@ -2,7 +2,11 @@
 nixPkgs = ["python311", "gcc", "cargo", "rustc"]
 
 [phases.build]
-cmds = ["pip install --upgrade pip", "pip install -r requirements.txt"]
+cmds = [
+  "python3.11 -m venv /app/.venv",
+  "/app/.venv/bin/pip install --upgrade pip",
+  "/app/.venv/bin/pip install -r requirements.txt"
+]
 
 [start]
-cmd = "python main.py"
+cmd = "/app/.venv/bin/python main.py"
