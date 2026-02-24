@@ -38,10 +38,11 @@ async def contact(callback: CallbackQuery):
 
 @router.callback_query(F.data == "show_phone")
 async def show_phone(callback: CallbackQuery):
-    phone_display = PHONE.replace("+98", "0")
+    # فرمت +98 برای کلیک‌پذیر شدن در تلگرام
     await callback.message.answer(
-        f"📱 برای تماس روی شماره زیر کلیک کنید:\n\n"
-        f"{phone_display}",
+        f"📱 <b>تماس تلفنی:</b>\n\n"
+        f"<a href='tel:{PHONE}'>{PHONE}</a>",
+        parse_mode="HTML",
         reply_markup=back_to_main()
     )
     await callback.answer()
@@ -49,8 +50,9 @@ async def show_phone(callback: CallbackQuery):
 @router.callback_query(F.data == "show_email")
 async def show_email(callback: CallbackQuery):
     await callback.message.answer(
-        f"📧 برای ارسال ایمیل روی آدرس زیر کلیک کنید:\n\n"
-        f"{EMAIL}",
+        f"📧 <b>ایمیل:</b>\n\n"
+        f"<a href='mailto:{EMAIL}'>{EMAIL}</a>",
+        parse_mode="HTML",
         reply_markup=back_to_main()
     )
     await callback.answer()
