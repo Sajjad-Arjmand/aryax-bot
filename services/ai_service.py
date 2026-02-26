@@ -15,7 +15,7 @@ SYSTEM_PROMPT = """تو دستیار هوشمند فروشگاه آریاکس ه
 - اطلاعات محصولات و قیمت‌ها در هر پیام کاربر برایت ارسال میشه. از این اطلاعات استفاده کن و مستقیم جواب بده
 - اگر کاربر قیمت پرسید، قیمت‌ها رو از لیست محصولات بخوان و بگو. نگو با پشتیبانی تماس بگیرید
 - اگر کاربر ارزان‌ترین یا گران‌ترین محصول رو خواست، لیست رو بررسی کن و جواب بده
-- برای پیگیری سفارش بگو: برای پیگیری سفارش، از منوی اصلی ربات گزینه پیگیری سفارش رو بزن و شماره سفارش یا موبایلت رو وارد کن
+- برای پیگیری سفارش بگو: برای پیگیری سفارش از منوی اصلی ربات گزینه پیگیری سفارش رو بزن و شماره سفارش یا موبایلت رو وارد کن
 - فقط وقتی واقعاً جواب نداری بگو با پشتیبانی تماس بگیرند
 - همیشه به فارسی جواب بده
 - جواب‌ها رو کوتاه و مفید نگه دار
@@ -47,7 +47,8 @@ async def ask_ai(user_message: str, conversation_history: list = None) -> str:
     try:
         site_context = await get_site_context()
 
-        messages = []
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+
         if conversation_history:
             messages.extend(conversation_history[-6:])
 
@@ -56,7 +57,7 @@ async def ask_ai(user_message: str, conversation_history: list = None) -> str:
             "content": (
                 f"=== اطلاعات به‌روز محصولات فروشگاه ===\n"
                 f"{site_context}\n"
-                f"=== پایان اطلاعات محصولات ===\n\n"
+                f"=== پایان اطلاعات ===\n\n"
                 f"سوال مشتری: {user_message}"
             )
         })
@@ -66,10 +67,9 @@ async def ask_ai(user_message: str, conversation_history: list = None) -> str:
             "Content-Type": "application/json"
         }
 
-        # payload تمیز - بدون هیچ پارامتر اضافه‌ای
         payload = {
-            "model": "claude-3-5-haiku-20241022",
-            "messages": [{"role": "system", "content": SYSTEM_PROMPT}] + messages,
+            "model": "gpt-4o",
+            "messages": messages,
             "max_tokens": 500
         }
 
