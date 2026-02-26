@@ -1,4 +1,5 @@
 import aiohttp
+import logging
 from config import WC_URL, WC_KEY, WC_SECRET
 
 BASE = f"{WC_URL}/wp-json/wc/v3"
@@ -19,56 +20,93 @@ async def get_products(page=1, per_page=10, category=None, orderby="popularity",
     if search:
         params["search"] = search
 
-    async with aiohttp.ClientSession() as session:
-        async with session.get(f"{BASE}/products", params=params, auth=get_auth()) as r:
-            if r.status == 200:
-                return await r.json()
-            return []
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(f"{BASE}/products", params=params, auth=get_auth()) as r:
+                if r.status == 200:
+                    return await r.json()
+                else:
+                    text = await r.text()
+                    logging.error(f"WC get_products error {r.status}: {text[:200]}")
+                    return []
+    except Exception as e:
+        logging.error(f"WC get_products exception: {e}")
+        return []
 
 async def get_product(product_id):
-    async with aiohttp.ClientSession() as session:
-        async with session.get(f"{BASE}/products/{product_id}", auth=get_auth()) as r:
-            if r.status == 200:
-                return await r.json()
-            return None
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(f"{BASE}/products/{product_id}", auth=get_auth()) as r:
+                if r.status == 200:
+                    return await r.json()
+                else:
+                    text = await r.text()
+                    logging.error(f"WC get_product error {r.status}: {text[:200]}")
+                    return None
+    except Exception as e:
+        logging.error(f"WC get_product exception: {e}")
+        return None
 
 async def get_categories():
-    async with aiohttp.ClientSession() as session:
-        async with session.get(f"{BASE}/products/categories", params={"per_page": 50, "hide_empty": "true"}, auth=get_auth()) as r:
-            if r.status == 200:
-                return await r.json()
-            return []
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(
+                f"{BASE}/products/categories",
+                params={"per_page": 50, "hide_empty": "true"},
+                auth=get_auth()
+            ) as r:
+                if r.status == 200:
+                    return await r.json()
+                else:
+                    text = await r.text()
+                    logging.error(f"WC get_categories error {r.status}: {text[:200]}")
+                    return []
+    except Exception as e:
+        logging.error(f"WC get_categories exception: {e}")
+        return []
 
 async def get_order(order_id):
-    async with aiohttp.ClientSession() as session:
-        async with session.get(f"{BASE}/orders/{order_id}", auth=get_auth()) as r:
-            if r.status == 200:
-                return await r.json()
-            return None
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(f"{BASE}/orders/{order_id}", auth=get_auth()) as r:
+                if r.status == 200:
+                    return await r.json()
+                return None
+    except Exception as e:
+        logging.error(f"WC get_order exception: {e}")
+        return None
 
 async def get_orders_by_phone(phone):
-    async with aiohttp.ClientSession() as session:
-        async with session.get(f"{BASE}/orders", params={"search": phone, "per_page": 5}, auth=get_auth()) as r:
-            if r.status == 200:
-                return await r.json()
-            return []
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(
+                f"{BASE}/orders",
+                params={"search": phone, "per_page": 5},
+                auth=get_auth()
+            ) as r:
+                if r.status == 200:
+                    return await r.json()
+                return []
+    except Exception as e:
+        logging.error(f"WC get_orders_by_phone exception: {e}")
+        return []
 
 async def update_order_status(order_id, status, transaction_id=""):
-    """آپدیت وضعیت سفارش بعد از پرداخت"""
     payload = {
         "status": status,
         "transaction_id": str(transaction_id)
     }
-    async with aiohttp.ClientSession() as session:
-        async with session.put(f"{BASE}/orders/{order_id}", json=payload, auth=get_auth()) as r:
-            if r.status == 200:
-                return await r.json()
-            return None
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.put(f"{BASE}/orders/{order_id}", json=payload, auth=get_auth()) as r:
+                if r.status == 200:
+                    return await r.json()
+                return None
+    except Exception as e:
+        logging.error(f"WC update_order_status exception: {e}")
+        return None
 
 async def create_order(first_name, last_name, phone, email, address, city, items, note=""):
-    """
-    items = [{"product_id": 123, "quantity": 1}]
-    """
     payload = {
         "payment_method": "zibal",
         "payment_method_title": "درگاه پرداخت زیبال",
@@ -93,32 +131,37 @@ async def create_order(first_name, last_name, phone, email, address, city, items
         "line_items": items,
         "customer_note": note
     }
-    async with aiohttp.ClientSession() as session:
-        async with session.post(f"{BASE}/orders", json=payload, auth=get_auth()) as r:
-            if r.status == 201:
-                return await r.json()
-            text = await r.text()
-            print(f"Create order error: {text}")
-            return None
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.post(f"{BASE}/orders", json=payload, auth=get_auth()) as r:
+                if r.status == 201:
+                    return await r.json()
+                text = await r.text()
+                logging.error(f"WC create_order error {r.status}: {text[:200]}")
+                return None
+    except Exception as e:
+        logging.error(f"WC create_order exception: {e}")
+        return None
 
 async def get_bestsellers(count=4):
     return await get_products(per_page=count, orderby="popularity")
 
 async def get_all_site_content():
-    """برای AI: اطلاعات کلی سایت رو جمع میکنه"""
     products = await get_products(per_page=100)
     categories = await get_categories()
-    
+
+    logging.info(f"WC: {len(products)} products, {len(categories)} categories fetched")
+
     content = "اطلاعات فروشگاه آریاکس:\n\n"
     content += "دسته‌بندی‌ها:\n"
     for cat in categories:
         content += f"- {cat['name']}\n"
-    
+
     content += "\nمحصولات:\n"
     for p in products:
         price = p.get('price', '0')
         content += f"- {p['name']} | قیمت: {price} تومان | وضعیت: {'موجود' if p.get('in_stock') else 'ناموجود'}\n"
-    
+
     return content
 
 def format_price(price):

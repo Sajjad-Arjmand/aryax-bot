@@ -71,7 +71,7 @@ async def ask_ai(user_message: str, conversation_history: list = None) -> str:
         }
         
         payload = {
-            "model": "gpt-4o-mini",
+            "model": "anthropic.claude-3-5-haiku-20241022-v1:0",
             "messages": [{"role": "system", "content": SYSTEM_PROMPT}] + messages,
             "max_tokens": 500,
             "temperature": 0.5
