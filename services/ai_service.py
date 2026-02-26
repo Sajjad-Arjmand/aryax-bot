@@ -13,9 +13,9 @@ SYSTEM_PROMPT = """تو دستیار هوشمند فروشگاه آریاکس ه
 
 قوانین مهم:
 - اطلاعات محصولات و قیمت‌ها در هر پیام کاربر برایت ارسال میشه. از این اطلاعات استفاده کن و مستقیم جواب بده
-- اگر کاربر قیمت پرسید، قیمت‌ها رو از لیست محصولات بخوان و بگو. نگو "با پشتیبانی تماس بگیرید"
+- اگر کاربر قیمت پرسید، قیمت‌ها رو از لیست محصولات بخوان و بگو. نگو با پشتیبانی تماس بگیرید
 - اگر کاربر ارزان‌ترین یا گران‌ترین محصول رو خواست، لیست رو بررسی کن و جواب بده
-- برای پیگیری سفارش بگو: "برای پیگیری سفارش، از منوی اصلی ربات گزینه 📦 پیگیری سفارش رو بزن و شماره سفارش یا موبایلت رو وارد کن"
+- برای پیگیری سفارش بگو: برای پیگیری سفارش، از منوی اصلی ربات گزینه پیگیری سفارش رو بزن و شماره سفارش یا موبایلت رو وارد کن
 - فقط وقتی واقعاً جواب نداری بگو با پشتیبانی تماس بگیرند
 - همیشه به فارسی جواب بده
 - جواب‌ها رو کوتاه و مفید نگه دار
@@ -34,9 +34,8 @@ async def get_site_context():
     try:
         if not _site_content_cache or time.time() - _cache_time > CACHE_TTL:
             content = await get_all_site_content()
-            # لاگ کن تا ببینیم چی میاد
             logging.info(f"Site content length: {len(content)} chars")
-            logging.info(f"Site content preview: {content[:500]}")
+            logging.info(f"Site content preview: {content[:300]}")
             _site_content_cache = content
             _cache_time = time.time()
         return _site_content_cache
@@ -47,14 +46,11 @@ async def get_site_context():
 async def ask_ai(user_message: str, conversation_history: list = None) -> str:
     try:
         site_context = await get_site_context()
-        
-        logging.info(f"Sending to AI - context length: {len(site_context)}, message: {user_message}")
-        
+
         messages = []
-        
         if conversation_history:
             messages.extend(conversation_history[-6:])
-        
+
         messages.append({
             "role": "user",
             "content": (
@@ -64,19 +60,19 @@ async def ask_ai(user_message: str, conversation_history: list = None) -> str:
                 f"سوال مشتری: {user_message}"
             )
         })
-        
+
         headers = {
             "Authorization": f"Bearer {AVALAI_API_KEY}",
             "Content-Type": "application/json"
         }
-        
+
+        # payload تمیز - بدون هیچ پارامتر اضافه‌ای
         payload = {
-            "model": "anthropic.claude-3-5-haiku-20241022-v1:0",
+            "model": "claude-3-5-haiku-20241022",
             "messages": [{"role": "system", "content": SYSTEM_PROMPT}] + messages,
-            "max_tokens": 500,
-            "temperature": 0.5
+            "max_tokens": 500
         }
-        
+
         async with aiohttp.ClientSession() as session:
             async with session.post(
                 "https://api.avalai.ir/v1/chat/completions",
