@@ -4,6 +4,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from services.woocommerce import get_order, get_orders_by_phone, format_price, order_status_fa
 from keyboards.keyboards import back_to_main
+import logging
 
 router = Router()
 
@@ -25,33 +26,46 @@ async def track_order_start(callback: CallbackQuery, state: FSMContext):
 async def track_order(message: Message, state: FSMContext):
     await state.clear()
     query = message.text.strip()
-    
-    # اگر عدد بود، شماره سفارش است
-    if query.isdigit() and len(query) < 8:
-        order = await get_order(query)
-        if order:
-            await send_order_info(message, [order])
+
+    # پیام "در حال جستجو"
+    searching_msg = await message.answer("🔍 در حال جستجو، لطفاً منتظر بمانید...")
+
+    try:
+        # شماره سفارش: عدد خالص با هر طولی
+        if query.isdigit():
+            order = await get_order(query)
+            if order:
+                await searching_msg.delete()
+                await send_order_info(message, [order])
+            else:
+                await searching_msg.edit_text(
+                    f"❌ سفارشی با شماره «{query}» یافت نشد.\n"
+                    "لطفاً شماره سفارش را دقیق وارد کنید.",
+                    reply_markup=back_to_main()
+                )
         else:
-            await message.answer(
-                f"❌ سفارشی با شماره «{query}» یافت نشد.",
-                reply_markup=back_to_main()
-            )
-    else:
-        # جستجو با شماره موبایل
-        orders = await get_orders_by_phone(query)
-        if orders:
-            await send_order_info(message, orders)
-        else:
-            await message.answer(
-                "❌ سفارشی با این مشخصات یافت نشد.\n"
-                "لطفاً شماره سفارش یا شماره موبایل ثبت‌شده را وارد کنید.",
-                reply_markup=back_to_main()
-            )
+            # جستجو با شماره موبایل
+            orders = await get_orders_by_phone(query)
+            if orders:
+                await searching_msg.delete()
+                await send_order_info(message, orders)
+            else:
+                await searching_msg.edit_text(
+                    "❌ سفارشی با این مشخصات یافت نشد.\n"
+                    "لطفاً شماره سفارش یا شماره موبایل ثبت‌شده را وارد کنید.",
+                    reply_markup=back_to_main()
+                )
+    except Exception as e:
+        logging.error(f"Track order error: {e}")
+        await searching_msg.edit_text(
+            "❌ خطا در جستجو. لطفاً دوباره تلاش کنید.",
+            reply_markup=back_to_main()
+        )
 
 async def send_order_info(message: Message, orders: list):
     text = "📦 <b>سفارشات شما:</b>\n\n"
     
-    for order in orders[:3]:  # حداکثر 3 سفارش
+    for order in orders[:3]:
         status = order_status_fa(order.get('status', ''))
         total = format_price(order.get('total', '0'))
         date = order.get('date_created', '')[:10]
