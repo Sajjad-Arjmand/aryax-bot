@@ -154,7 +154,7 @@ async def get_bestsellers(count=4):
     return await get_products(per_page=count, orderby="popularity")
 
 async def get_all_site_content():
-    products = await get_products(per_page=100)
+    products = await get_products(per_page=4)
     categories = await get_categories()
 
     logging.info(f"WC: {len(products)} products, {len(categories)} categories fetched")
