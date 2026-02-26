@@ -27,13 +27,17 @@ SYSTEM_PROMPT = """تو دستیار هوشمند فروشگاه آریاکس ه
 
 _site_content_cache = None
 _cache_time = 0
-CACHE_TTL = 3600  # ۱ ساعت
+CACHE_TTL = 3600
 
 async def get_site_context():
     global _site_content_cache, _cache_time
     try:
         if not _site_content_cache or time.time() - _cache_time > CACHE_TTL:
-            _site_content_cache = await get_all_site_content()
+            content = await get_all_site_content()
+            # لاگ کن تا ببینیم چی میاد
+            logging.info(f"Site content length: {len(content)} chars")
+            logging.info(f"Site content preview: {content[:500]}")
+            _site_content_cache = content
             _cache_time = time.time()
         return _site_content_cache
     except Exception as e:
@@ -44,12 +48,13 @@ async def ask_ai(user_message: str, conversation_history: list = None) -> str:
     try:
         site_context = await get_site_context()
         
+        logging.info(f"Sending to AI - context length: {len(site_context)}, message: {user_message}")
+        
         messages = []
         
         if conversation_history:
             messages.extend(conversation_history[-6:])
         
-        # اطلاعات سایت رو واضح‌تر و مجزا میفرستیم
         messages.append({
             "role": "user",
             "content": (
