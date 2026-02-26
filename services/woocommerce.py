@@ -73,15 +73,25 @@ async def get_categories():
         return []
 
 async def get_order(order_id):
-    try:
-        async with get_session() as session:
-            async with session.get(f"{BASE}/orders/{order_id}", auth=get_auth()) as r:
-                if r.status == 200:
-                    return await r.json()
-                return None
-    except Exception as e:
-        logging.error(f"WC get_order exception: {e}")
-        return None
+    for attempt in range(3):  # 3 بار تلاش
+        try:
+            async with get_session() as session:
+                async with session.get(
+                    f"{BASE}/orders/{order_id}",
+                    auth=get_auth(),
+                    timeout=aiohttp.ClientTimeout(total=15)
+                ) as r:
+                    if r.status == 200:
+                        return await r.json()
+                    text = await r.text()
+                    logging.error(f"WC get_order error {r.status}: {text[:200]}")
+                    return None
+        except Exception as e:
+            logging.error(f"WC get_order attempt {attempt+1} failed: {e}")
+            if attempt < 2:
+                import asyncio
+                await asyncio.sleep(1)
+    return None
 
 async def get_orders_by_phone(phone):
     try:
