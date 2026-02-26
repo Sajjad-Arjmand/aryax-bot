@@ -4,28 +4,22 @@ import logging
 from config import AVALAI_API_KEY
 from services.woocommerce import get_all_site_content
 
-SYSTEM_PROMPT = """تو دستیار هوشمند فروشگاه آریاکس هستی. آریاکس یک فروشگاه تخصصی تابلو شاسی، تابلو موزیکال و تابلوهای دیواری در بیرجند است.
+SYSTEM_PROMPT = """تو دستیار هوشمند فروشگاه آریاکس هستی. آریاکس فروشگاه تخصصی تابلو شاسی، موزیکال و دیواری در بیرجند است.
 
-قوانین مهم:
-- اگر اطلاعات محصولات در پیام کاربر آمده، از آن استفاده کن و قیمت‌ها را مستقیم بگو
+قوانین:
+- از اطلاعات محصولات ارسال‌شده استفاده کن و قیمت‌ها را مستقیم بگو
 - برای پیگیری سفارش بگو: از منوی ربات گزینه پیگیری سفارش را بزن
-- فقط وقتی واقعاً جواب نداری بگو با پشتیبانی تماس بگیرند
-- همیشه به فارسی جواب بده، کوتاه و مفید
+- همیشه فارسی، کوتاه و مفید جواب بده
+- فقط وقتی واقعاً جواب نداری بگو با پشتیبانی تماس بگیرید
 
-اطلاعات تماس: تلفن 05632017323 | ایمیل info@aryax.art | ساعت کاری: همه روزه به جز جمعه ۸ الی ۱۵"""
+تماس: 05632017323 | info@aryax.art | ساعت کاری: همه روزه به جز جمعه ۸-۱۵"""
 
-# کلمات کلیدی که نشون میده کاربر سوال محصولی داره
 PRODUCT_KEYWORDS = [
-    "تابلو", "قیمت", "محصول", "خرید", "موجود", "سفارش", "ارزان", "گران",
-    "شاسی", "موزیکال", "دیواری", "اندازه", "ابعاد", "رنگ", "طرح",
-    "چند", "تومان", "هزینه", "پرداخت", "معرفی", "بگو", "داری", "دارید",
-    "نمونه", "کد", "سایز", "فروش"
+    "تابلو", "قیمت", "محصول", "خرید", "موجود", "ارزان", "گران",
+    "شاسی", "موزیکال", "دیواری", "اندازه", "ابعاد", "طرح",
+    "چند", "تومان", "هزینه", "معرفی", "بگو", "داری", "دارید",
+    "نمونه", "کد", "سایز", "فروش", "رندوم", "مثال"
 ]
-
-def needs_product_context(message: str) -> bool:
-    """آیا این پیام نیاز به اطلاعات محصولات داره؟"""
-    message_lower = message.lower()
-    return any(keyword in message_lower for keyword in PRODUCT_KEYWORDS)
 
 _site_content_cache = None
 _cache_time = 0
@@ -44,23 +38,57 @@ async def get_site_context():
         logging.error(f"خطا در دریافت اطلاعات سایت: {e}")
         return None
 
+def filter_relevant_products(site_context: str, user_message: str) -> str:
+    """فقط محصولات مرتبط با سوال کاربر رو برمیگردونه"""
+    lines = site_context.split('\n')
+    
+    # کلمات کلیدی از سوال کاربر
+    msg_words = set(user_message.replace('،', ' ').replace('؟', ' ').split())
+    
+    # هدر و دسته‌بندی‌ها رو نگه دار
+    header_lines = []
+    product_lines = []
+    in_products = False
+    
+    for line in lines:
+        if line.startswith('محصولات:'):
+            in_products = True
+            header_lines.append(line)
+            continue
+        if not in_products:
+            header_lines.append(line)
+            continue
+        
+        # اگه محصول مربوطه یا سوال کلی هست اضافه کن
+        if any(word in line for word in msg_words if len(word) > 2):
+            product_lines.append(line)
+    
+    # اگه هیچ محصول مرتبطی پیدا نشد، اول 5 محصول رو بفرست
+    if not product_lines:
+        all_products = [l for l in lines if l.startswith('- ')]
+        product_lines = all_products[:5]
+    
+    result = '\n'.join(header_lines) + '\n' + '\n'.join(product_lines)
+    logging.info(f"Filtered context: {len(result)} chars (from {len(site_context)})")
+    return result
+
+def needs_product_context(message: str) -> bool:
+    message_lower = message.lower()
+    return any(keyword in message_lower for keyword in PRODUCT_KEYWORDS)
+
 async def ask_ai(user_message: str, conversation_history: list = None) -> str:
     try:
         messages = [{"role": "system", "content": SYSTEM_PROMPT}]
 
         if conversation_history:
-            messages.extend(conversation_history[-6:])
+            messages.extend(conversation_history[-4:])  # فقط 4 پیام آخر
 
-        # فقط اگه سوال مربوط به محصوله اطلاعات سایت رو اضافه کن
         if needs_product_context(user_message):
             site_context = await get_site_context()
             if site_context:
-                user_content = (
-                    f"=== اطلاعات محصولات فروشگاه ===\n"
-                    f"{site_context}\n"
-                    f"=== پایان ===\n\n"
-                    f"سوال: {user_message}"
-                )
+                # فقط محصولات مرتبط رو بفرست
+                relevant_context = filter_relevant_products(site_context, user_message)
+                user_content = f"محصولات فروشگاه:\n{relevant_context}\n\nسوال: {user_message}"
             else:
                 user_content = user_message
         else:
@@ -76,7 +104,7 @@ async def ask_ai(user_message: str, conversation_history: list = None) -> str:
         payload = {
             "model": "gpt-4o-mini",
             "messages": messages,
-            "max_tokens": 400
+            "max_tokens": 350
         }
 
         async with aiohttp.ClientSession() as session:
