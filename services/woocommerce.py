@@ -4,8 +4,15 @@ from config import WC_URL, WC_KEY, WC_SECRET
 
 BASE = f"{WC_URL}/wp-json/wc/v3"
 
+HEADERS = {
+    "User-Agent": "AryaxBot/1.0 (WooCommerce API Client)"
+}
+
 def get_auth():
     return aiohttp.BasicAuth(WC_KEY, WC_SECRET)
+
+def get_session():
+    return aiohttp.ClientSession(headers=HEADERS)
 
 async def get_products(page=1, per_page=10, category=None, orderby="popularity", search=None):
     params = {
@@ -21,7 +28,7 @@ async def get_products(page=1, per_page=10, category=None, orderby="popularity",
         params["search"] = search
 
     try:
-        async with aiohttp.ClientSession() as session:
+        async with get_session() as session:
             async with session.get(f"{BASE}/products", params=params, auth=get_auth()) as r:
                 if r.status == 200:
                     return await r.json()
@@ -35,7 +42,7 @@ async def get_products(page=1, per_page=10, category=None, orderby="popularity",
 
 async def get_product(product_id):
     try:
-        async with aiohttp.ClientSession() as session:
+        async with get_session() as session:
             async with session.get(f"{BASE}/products/{product_id}", auth=get_auth()) as r:
                 if r.status == 200:
                     return await r.json()
@@ -49,7 +56,7 @@ async def get_product(product_id):
 
 async def get_categories():
     try:
-        async with aiohttp.ClientSession() as session:
+        async with get_session() as session:
             async with session.get(
                 f"{BASE}/products/categories",
                 params={"per_page": 50, "hide_empty": "true"},
@@ -67,7 +74,7 @@ async def get_categories():
 
 async def get_order(order_id):
     try:
-        async with aiohttp.ClientSession() as session:
+        async with get_session() as session:
             async with session.get(f"{BASE}/orders/{order_id}", auth=get_auth()) as r:
                 if r.status == 200:
                     return await r.json()
@@ -78,7 +85,7 @@ async def get_order(order_id):
 
 async def get_orders_by_phone(phone):
     try:
-        async with aiohttp.ClientSession() as session:
+        async with get_session() as session:
             async with session.get(
                 f"{BASE}/orders",
                 params={"search": phone, "per_page": 5},
@@ -97,7 +104,7 @@ async def update_order_status(order_id, status, transaction_id=""):
         "transaction_id": str(transaction_id)
     }
     try:
-        async with aiohttp.ClientSession() as session:
+        async with get_session() as session:
             async with session.put(f"{BASE}/orders/{order_id}", json=payload, auth=get_auth()) as r:
                 if r.status == 200:
                     return await r.json()
@@ -132,7 +139,7 @@ async def create_order(first_name, last_name, phone, email, address, city, items
         "customer_note": note
     }
     try:
-        async with aiohttp.ClientSession() as session:
+        async with get_session() as session:
             async with session.post(f"{BASE}/orders", json=payload, auth=get_auth()) as r:
                 if r.status == 201:
                     return await r.json()
