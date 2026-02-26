@@ -167,7 +167,7 @@ async def get_all_site_content():
     content += "\nمحصولات:\n"
     for p in products:
         price = p.get('price', '0')
-        content += f"- {p['name']} | قیمت: {price} تومان | وضعیت: {'موجود' if p.get('in_stock') else 'ناموجود'}\n"
+        content += f"- {p['name']} | قیمت: {price} تومان | وضعیت: {'موجود' if p.get('stock_status') == 'instock' else 'ناموجود'}\n"
 
     return content
 
