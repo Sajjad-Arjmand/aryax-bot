@@ -34,7 +34,7 @@ async def get_product(product_id):
 
 async def get_categories():
     async with aiohttp.ClientSession() as session:
-        async with session.get(f"{BASE}/products/categories", params={"per_page": 50, "hide_empty": True}, auth=get_auth()) as r:
+        async with session.get(f"{BASE}/products/categories", params={"per_page": 50, "hide_empty": "true"}, auth=get_auth()) as r:
             if r.status == 200:
                 return await r.json()
             return []
