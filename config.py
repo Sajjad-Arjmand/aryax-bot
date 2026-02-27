@@ -10,7 +10,9 @@ WC_SECRET = os.getenv("WC_SECRET")
 AVALAI_API_KEY = os.getenv("AVALAI_API_KEY")
 ZIBAL_MERCHANT = os.getenv("ZIBAL_MERCHANT")
 ADMIN_CHAT_ID = int(os.getenv("ADMIN_CHAT_ID", "0"))
-CALLBACK_URL = os.getenv("CALLBACK_URL")
+CALLBACK_URL = os.getenv("CALLBACK_URL", "https://example.com")
+SMSIR_API_KEY = os.getenv("SMSIR_API_KEY")
+SMSIR_PATTERN_CODE = int(os.getenv("SMSIR_PATTERN_CODE", "0"))
 
 SHOP_NAME = "آریاکس"
 PHONE = "+985632017323"

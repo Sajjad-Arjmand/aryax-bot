@@ -196,5 +196,39 @@ def order_status_fa(status):
         "cancelled": "❌ لغو شده",
         "refunded": "↩️ بازگشت داده شده",
         "failed": "❌ ناموفق",
+        "wc-sfp": "🖨 ارسال شده برای چاپ",
+        "wc-ur": "🔍 در حال پیگیری",
     }
     return statuses.get(status, status)
+
+async def get_product_variations(product_id):
+    """دریافت variations یک محصول متغیر"""
+    try:
+        async with get_session() as session:
+            async with session.get(
+                f"{BASE}/products/{product_id}/variations",
+                params={"per_page": 20},
+                auth=get_auth()
+            ) as r:
+                if r.status == 200:
+                    data = await r.json()
+                    result = []
+                    for v in data:
+                        size_label = ""
+                        for attr in v.get('attributes', []):
+                            if 'اندازه' in attr.get('name', '') or 'size' in attr.get('name', '').lower() or 'ابعاد' in attr.get('name', ''):
+                                size_label = attr.get('option', '')
+                                break
+                        if not size_label and v.get('attributes'):
+                            size_label = v['attributes'][0].get('option', '')
+                        result.append({
+                            "id": str(v['id']),
+                            "price": v.get('price', '0'),
+                            "size_label": size_label,
+                            "in_stock": v.get('stock_status') == 'instock'
+                        })
+                    return result
+                return []
+    except Exception as e:
+        logging.error(f"WC get_variations exception: {e}")
+        return []
