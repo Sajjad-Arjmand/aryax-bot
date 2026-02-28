@@ -14,12 +14,13 @@ def get_auth():
 def get_session():
     return aiohttp.ClientSession(headers=HEADERS)
 
-async def get_products(page=1, per_page=10, category=None, orderby="popularity", search=None):
+async def get_products(page=1, per_page=10, category=None, orderby="popularity", order="desc", search=None):
+    url = f"{BASE}/products?consumer_key={WC_KEY}&consumer_secret={WC_SECRET}"
     params = {
         "page": page,
         "per_page": per_page,
         "orderby": orderby,
-        "order": "desc",
+        "order": order,
         "status": "publish"
     }
     if category:
@@ -27,18 +28,22 @@ async def get_products(page=1, per_page=10, category=None, orderby="popularity",
     if search:
         params["search"] = search
 
-    try:
-        async with get_session() as session:
-            async with session.get(f"{BASE}/products", params=params, auth=get_auth()) as r:
-                if r.status == 200:
-                    return await r.json()
-                else:
-                    text = await r.text()
-                    logging.error(f"WC get_products error {r.status}: {text[:200]}")
-                    return []
-    except Exception as e:
-        logging.error(f"WC get_products exception: {e}")
-        return []
+    for attempt in range(2):
+        try:
+            async with get_session() as session:
+                async with session.get(url, params=params, timeout=aiohttp.ClientTimeout(total=10)) as r:
+                    if r.status == 200:
+                        return await r.json()
+                    else:
+                        text = await r.text()
+                        logging.error(f"WC get_products error {r.status}: {text[:200]}")
+                        return []
+        except Exception as e:
+            logging.error(f"WC get_products attempt {attempt+1} failed: {type(e).__name__}: {e}")
+            if attempt < 1:
+                import asyncio
+                await asyncio.sleep(2)
+    return []
 
 async def get_product(product_id):
     try:
