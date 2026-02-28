@@ -3,8 +3,9 @@ import logging
 from aiogram import Bot, Dispatcher
 from aiogram.fsm.storage.memory import MemoryStorage
 from config import BOT_TOKEN
+from services.wallet import init_db
 
-from handlers import start, shop, checkout, orders, support
+from handlers import start, shop, checkout, orders, support, wallet
 
 logging.basicConfig(
     level=logging.INFO,
@@ -12,19 +13,20 @@ logging.basicConfig(
 )
 
 async def main():
+    # راه‌اندازی دیتابیس کیف پول
+    await init_db()
+    
     bot = Bot(token=BOT_TOKEN)
     dp = Dispatcher(storage=MemoryStorage())
     
-    # ثبت روترها (ترتیب مهم است)
     dp.include_router(start.router)
     dp.include_router(support.router)
+    dp.include_router(wallet.router)
     dp.include_router(checkout.router)
     dp.include_router(shop.router)
     dp.include_router(orders.router)
     
     logging.info("🤖 ربات آریاکس در حال اجراست...")
-    
-    # حذف وبهوک قبلی و شروع polling
     await bot.delete_webhook(drop_pending_updates=True)
     await dp.start_polling(bot)
 
