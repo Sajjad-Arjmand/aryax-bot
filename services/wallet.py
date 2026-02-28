@@ -2,11 +2,11 @@ import aiosqlite
 import logging
 import os
 
-DB_PATH = os.getenv("DB_PATH", "/data/wallet.db")
+DB_PATH = os.getenv("DB_PATH", "/app/wallet.db")
 
 async def init_db():
     """ساخت جداول دیتابیس"""
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("""
             CREATE TABLE IF NOT EXISTS wallets (
