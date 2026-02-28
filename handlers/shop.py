@@ -62,6 +62,8 @@ def product_detail_keyboard(product_id, variations, page_back="products_all_1"):
 
 @router.callback_query(F.data == "shop")
 async def shop(callback: CallbackQuery):
+    await callback.answer()
+    await callback.message.edit_text("⏳ در حال بارگذاری...", reply_markup=None)
     products = await get_bestsellers(4)
     text = "🛒 <b>فروشگاه آریاکس</b>\n\n"
     if products:
@@ -73,7 +75,6 @@ async def shop(callback: CallbackQuery):
         text += "\n"
     text += "از منوی زیر انتخاب کنید:"
     await callback.message.edit_text(text, reply_markup=shop_menu(), parse_mode="HTML")
-    await callback.answer()
 
 async def show_products(callback, type_key, page):
     params = {"page": page, "per_page": PER_PAGE}
@@ -124,6 +125,7 @@ async def show_products(callback, type_key, page):
 
 @router.callback_query(F.data.startswith("products_"))
 async def products_handler(callback: CallbackQuery):
+    await callback.answer()
     parts = callback.data.split("_")
     type_key = parts[1]
     page = int(parts[2])
@@ -131,6 +133,7 @@ async def products_handler(callback: CallbackQuery):
 
 @router.callback_query(F.data.startswith("cat_"))
 async def category_handler(callback: CallbackQuery):
+    await callback.answer()
     cat_name = callback.data[4:]
     categories = await get_categories()
     cat_id = None
@@ -155,6 +158,7 @@ async def category_handler(callback: CallbackQuery):
 
 @router.callback_query(F.data.startswith("product_"))
 async def product_detail(callback: CallbackQuery):
+    await callback.answer()
     parts = callback.data.split("_")
     product_id = parts[1]
     type_key = parts[2] if len(parts) > 2 else "all"
