@@ -135,3 +135,15 @@ async def send_order_info(message: Message, orders: list):
         )
     
     await message.answer(text, reply_markup=back_to_main(), parse_mode="HTML")
+
+@router.callback_query(F.data == "my_orders")
+async def my_orders_start(callback: CallbackQuery, state: FSMContext):
+    """سفارشات من - مستقیم به وارد کردن موبایل"""
+    await state.set_state(TrackStates.waiting_input)
+    await callback.message.edit_text(
+        "📋 <b>سفارشات من</b>\n\n"
+        "شماره موبایل ثبت‌شده هنگام سفارش را وارد کنید:",
+        parse_mode="HTML",
+        reply_markup=back_to_main()
+    )
+    await callback.answer()

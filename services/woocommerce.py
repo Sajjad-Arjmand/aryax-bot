@@ -226,7 +226,8 @@ async def get_product_variations(product_id):
                             "id": str(v['id']),
                             "price": v.get('price', '0'),
                             "size_label": size_label,
-                            "in_stock": v.get('stock_status') == 'instock'
+                            "in_stock": v.get('stock_status') == 'instock',
+                            "purchasable": v.get('purchasable', False)
                         })
                     return result
                 return []

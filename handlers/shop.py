@@ -23,23 +23,29 @@ def is_in_stock(product):
     return product.get('stock_status') == 'instock'
 
 def clean_description(desc: str) -> str:
-    """اولین پاراگراف معنادار رو برمیگردونه"""
-    text = re.sub('<[^<]+?>', '', desc).strip()
-    text = re.sub(r'\n+', '\n', text)
-    paragraphs = [p.strip() for p in text.split('\n') if len(p.strip()) > 30]
-    return paragraphs[0][:300] if paragraphs else ""
+    """اولین پاراگراف معنادار توضیحات رو برمیگردونه"""
+    # حذف تگ‌های HTML
+    text = re.sub(r'<[^>]+>', ' ', desc)
+    # حذف فاصله‌های اضافه
+    text = re.sub(r'\s+', ' ', text).strip()
+    # جدا کردن جملات با نقطه
+    sentences = [s.strip() for s in text.split('.') if len(s.strip()) > 20]
+    if not sentences:
+        return ""
+    # اولین ۲-۳ جمله رو برمیگردونه
+    result = '. '.join(sentences[:3]) + '.'
+    return result[:350]
 
 def product_detail_keyboard(product_id, variations, page_back="products_all_1"):
     buttons = []
-    # دکمه‌های سایز
     if variations:
         size_row = []
-        for v in variations[:6]:
+        for v in variations:  # محدودیت تعداد برداشته شد - همه active variations
             size_label = v.get('size_label', '')
             price = v.get('price', '0')
             size_row.append(
                 InlineKeyboardButton(
-                    text=f"{size_label} - {format_price(price)}",
+                    text=f"{size_label} | {format_price(price)}",
                     callback_data=f"addvar_{product_id}_{v['id']}_{price}"
                 )
             )
@@ -50,7 +56,7 @@ def product_detail_keyboard(product_id, variations, page_back="products_all_1"):
             buttons.append(size_row)
     else:
         buttons.append([InlineKeyboardButton(text="🛒 افزودن به سبد خرید", callback_data=f"add_cart_{product_id}")])
-    
+
     buttons.append([InlineKeyboardButton(text="🔙 بازگشت به لیست", callback_data=page_back)])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
@@ -75,6 +81,10 @@ async def show_products(callback, type_key, page):
         params["orderby"] = "popularity"
     elif type_key.startswith("c"):
         params["category"] = type_key[1:]
+    else:
+        # همه محصولات: جدیدترین اول
+        params["orderby"] = "date"
+        params["order"] = "desc"
 
     products = await get_products(**params)
 
@@ -156,25 +166,31 @@ async def product_detail(callback: CallbackQuery):
         return
 
     name = product['name']
-    price = format_price(product.get('price', '0'))
+    is_variable = product.get('type') == 'variable'
+    price_val = product.get('price', '0')
     stock = "✅ موجود" if is_in_stock(product) else "❌ ناموجود"
-    desc = product.get('short_description', '') or product.get('description', '')
-    desc_clean = clean_description(desc)
+
+    # قیمت: متغیر = "شروع قیمت از" | ساده = "هزینه طراحی"
+    if is_variable:
+        price_label = f"💰 شروع قیمت از: {format_price(price_val)}"
+    else:
+        price_label = f"💰 هزینه طراحی: {format_price(price_val)}"
+
+    # توضیحات: اول short_description بعد description
+    desc_raw = product.get('short_description', '') or product.get('description', '')
+    desc_clean = clean_description(desc_raw)
     back_data = f"products_{type_key}_{page}"
 
-    # دریافت variations اگه محصول متغیر داره
+    # دریافت variations فعال
     variations = []
-    if product.get('type') == 'variable':
-        variations = await get_product_variations(product_id)
+    if is_variable:
+        all_variations = await get_product_variations(product_id)
+        # فقط variationهایی که purchasable هستن (تیک "فعال برای فروش" دارن)
+        variations = [v for v in all_variations if v.get('purchasable')]
 
-    caption = (
-        f"🖼 <b>{name}</b>\n\n"
-        f"💰 قیمت: {price}\n"
-        f"📦 وضعیت: {stock}\n"
-    )
+    caption = f"🖼 <b>{name}</b>\n\n{price_label}\n📦 وضعیت: {stock}\n"
     if desc_clean:
         caption += f"\n📝 {desc_clean}\n"
-    
     if variations:
         caption += "\n👇 <b>سایز مورد نظر را انتخاب کنید:</b>"
     

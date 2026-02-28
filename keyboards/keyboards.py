@@ -1,16 +1,26 @@
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from config import PHONE, EMAIL, INSTAGRAM, TELEGRAM_CHANNEL, SAMPLE_CHANNEL, GOOGLE_MAP, ADDRESS, WORK_HOURS
 
+IDEA_CHANNEL = "idea_matn_aryax"
+
 def main_menu():
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🛒 خرید تابلو", callback_data="shop")],
-        [InlineKeyboardButton(text="📦 پیگیری سفارش", callback_data="track_order")],
-        [InlineKeyboardButton(text="💬 ارتباط آنلاین با پشتیبانی", callback_data="support")],
         [
-            InlineKeyboardButton(text="🖼 نمونه کار", url=f"https://t.me/{SAMPLE_CHANNEL}"),
+            InlineKeyboardButton(text="🛒 خرید تابلو", callback_data="shop"),
             InlineKeyboardButton(text="💰 دارایی‌های من", callback_data="wallet"),
         ],
-        [InlineKeyboardButton(text="📞 تماس با ما", callback_data="contact")],
+        [
+            InlineKeyboardButton(text="📦 پیگیری سفارش", callback_data="track_order"),
+            InlineKeyboardButton(text="📋 سفارشات من", callback_data="my_orders"),
+        ],
+        [
+            InlineKeyboardButton(text="💬 پشتیبانی آنلاین", callback_data="support"),
+            InlineKeyboardButton(text="📞 تماس با ما", callback_data="contact"),
+        ],
+        [
+            InlineKeyboardButton(text="🖼 نمونه کار", url=f"https://t.me/{SAMPLE_CHANNEL}"),
+            InlineKeyboardButton(text="💡 ایده متن تابلو", url=f"https://t.me/{IDEA_CHANNEL}"),
+        ],
     ])
 
 def contact_menu():
@@ -24,15 +34,17 @@ def contact_menu():
             InlineKeyboardButton(text="✈️ کانال تلگرام", url=f"https://t.me/{TELEGRAM_CHANNEL}"),
         ],
         [InlineKeyboardButton(text="📍 آدرس روی نقشه", url=GOOGLE_MAP)],
-        [InlineKeyboardButton(text=f"🕐 ساعات کاری: {WORK_HOURS}", callback_data="noop")],
+        [InlineKeyboardButton(text=f"🕐 {WORK_HOURS}", callback_data="noop")],
         [InlineKeyboardButton(text="🔙 بازگشت", callback_data="back_main")],
     ])
 
 def shop_menu():
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔍 جستجوی محصول", callback_data="search_product")],
-        [InlineKeyboardButton(text="📦 همه محصولات", callback_data="products_all_1")],
-        [InlineKeyboardButton(text="🔥 پرفروش‌ترین‌ها", callback_data="products_best_1")],
+        [
+            InlineKeyboardButton(text="📦 همه محصولات", callback_data="products_all_1"),
+            InlineKeyboardButton(text="🔥 پرفروش‌ترین‌ها", callback_data="products_best_1"),
+        ],
         [
             InlineKeyboardButton(text="🖼 تابلو شاسی", callback_data="cat_شاسی"),
             InlineKeyboardButton(text="🎵 تابلو موزیکال", callback_data="cat_موزیکال"),
