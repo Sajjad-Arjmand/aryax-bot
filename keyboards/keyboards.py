@@ -6,20 +6,20 @@ IDEA_CHANNEL = "idea_matn_aryax"
 def main_menu():
     return InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="💰 دارایی‌های من", callback_data="wallet"),
-            InlineKeyboardButton(text="🛒 خرید تابلو", callback_data="shop"),
-        ],
-        [
-            InlineKeyboardButton(text="📋 سفارشات من", callback_data="my_orders"),
-            InlineKeyboardButton(text="📦 پیگیری سفارش", callback_data="track_order"),
-        ],
-        [
-            InlineKeyboardButton(text="📞 تماس با ما", callback_data="contact"),
             InlineKeyboardButton(text="💬 پشتیبانی آنلاین", callback_data="support"),
+            InlineKeyboardButton(text="🛒 خرید تابلو", callback_data="shop"),
         ],
         [
             InlineKeyboardButton(text="💡 ایده متن تابلو", url=f"https://t.me/{IDEA_CHANNEL}"),
             InlineKeyboardButton(text="🖼 نمونه کار", url=f"https://t.me/{SAMPLE_CHANNEL}"),
+        ],
+        [
+            InlineKeyboardButton(text="💰 دارایی‌های من", callback_data="wallet"),
+            InlineKeyboardButton(text="📋 سفارشات من", callback_data="my_orders"),
+        ],
+        [
+            InlineKeyboardButton(text="📞 تماس با ما", callback_data="contact"),
+            InlineKeyboardButton(text="📦 پیگیری سفارش", callback_data="track_order"),
         ],
     ])
 

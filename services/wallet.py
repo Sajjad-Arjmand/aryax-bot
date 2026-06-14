@@ -2,11 +2,11 @@ import aiosqlite
 import logging
 import os
 
-DB_PATH = os.getenv("DB_PATH", "/app/wallet.db")
+# مسیر نسبی - کنار همین فایل‌ها ذخیره میشه
+DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "wallet.db")
 
 async def init_db():
     """ساخت جداول دیتابیس"""
-    
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("""
             CREATE TABLE IF NOT EXISTS wallets (
@@ -76,7 +76,6 @@ async def deduct_wallet(user_id: int, amount: float) -> bool:
     total = wallet["cash"] + wallet["credit"]
     if total < amount:
         return False
-    
     async with aiosqlite.connect(DB_PATH) as db:
         credit_use = min(wallet["credit"], amount)
         cash_use = amount - credit_use

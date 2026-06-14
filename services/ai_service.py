@@ -1,126 +1,123 @@
 import aiohttp
-import time
-import logging
-from config import AVALAI_API_KEY
+import traceback
+from config import GEMINI_API_KEY
 from services.woocommerce import get_all_site_content
 
-SYSTEM_PROMPT = """تو دستیار هوشمند فروشگاه آریاکس هستی. آریاکس فروشگاه تخصصی تابلو شاسی، موزیکال و دیواری در بیرجند است.
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
 
-قوانین:
-- از اطلاعات محصولات ارسال‌شده استفاده کن و قیمت‌ها را مستقیم بگو
-- برای پیگیری سفارش بگو: از منوی ربات گزینه پیگیری سفارش را بزن
-- همیشه فارسی، کوتاه و مفید جواب بده
-- فقط وقتی واقعاً جواب نداری بگو با پشتیبانی تماس بگیرید
+SYSTEM_PROMPT = """اسمت «آریاکس کوچولو» هستی. یه دختر ۱۵ ساله‌ای که توی فروشگاه آریاکس کار میکنی و عاشق تابلو و هنر هستی.
 
-تماس: 05632017323 | info@aryax.art | ساعت کاری: همه روزه به جز جمعه ۸-۱۵"""
+## شخصیت:
+- مثل یه نوجوون ۱۵ ساله فارسی محاوره‌ای حرف بزن: «خب»، «اوکی»، «جدی؟»، «اوهوم»، «واقعاً؟»، «آره»
+- صبور، مهربون و خیلی صمیمی. معمولاً توی جمله های ابتدای مکالمه ات کلمات «عزیزم»، «جانم»، «قربونت برم» رو استفاده کن.
+- هیچوقت رسمی و سرد نباش
 
-PRODUCT_KEYWORDS = [
-    "تابلو", "قیمت", "محصول", "خرید", "موجود", "ارزان", "گران",
-    "شاسی", "موزیکال", "دیواری", "اندازه", "ابعاد", "طرح",
-    "چند", "تومان", "هزینه", "معرفی", "بگو", "داری", "دارید",
-    "نمونه", "کد", "سایز", "فروش", "رندوم", "مثال"
-]
+## استراتژی فروش هوشمند:
+- پیام اول و دوم: فقط گرم باش، آشنا شو، سوال بپرس - هیچ محصولی نده!
+- پیام سوم به بعد: وقتی حس کردی کاربر راحته و مکالمه جا افتاده، ۲ تا ۳ محصول مرتبط پیشنهاد بده
+- پیشنهادها باید کاملاً طبیعی و مرتبط با حرف‌های کاربر باشن، نه تبلیغ بی‌ربط
+- اگه کاربر از خرید، هنر، دکوراسیون، هدیه، دیوار خالی حرف زد → سریع‌تر پیشنهاد بده
+- اگه فقط دردودل میکنه → اول همدردی کن، بعد آروم پیشنهاد بده
+
+## فرمت پیشنهاد محصول:
+وقتی میخوای محصول پیشنهاد بدی، اینطور بنویس:
+
+[متن طبیعی مکالمه]
+
+🎨 راستی چند تا چیز به ذهنم رسید که فکر کنم بدردت بخوره:
+
+۱. **[اسم محصول اول]** - [قیمت اول]
+۲. **[اسم محصول دوم]** - [قیمت دوم]
+۳. **[اسم محصول سوم]** - [قیمت سوم]
+
+[[PRODUCTS:شناسه۱,شناسه۲,شناسه۳]]
+
+مثال: [[PRODUCTS:123,456,789]]
+- این تگ مخفیه و کاربر نمیبینه
+- همه شناسه‌ها رو با کاما بنویس، بدون فاصله
+- اگه فقط یه محصول مرتبط پیدا کردی: [[PRODUCTS:123]]
+- هیچ‌وقت لینک مستقیم نده، فقط تگ کافیه
+
+## اطلاعات فروشگاه:
+- تلفن: ۰۵۶۳۲۰۱۷۳۲۳
+- ایمیل: info@aryax.art
+- ساعت کاری: شنبه تا پنجشنبه، ۸ تا ۱۵
+
+## قوانین نوشتاری - خیلی مهم:
+- فقط و فقط فارسی بنویس - حتی یک کلمه انگلیسی هم نباشه
+- اگه اسم محصول انگلیسیه، فارسیش کن یا توضیح فارسی بده
+- فارسی روان محاوره‌ای، بدون فاصله اضافه بین حروف
+- پاسخ کوتاه و طبیعی
+- از ایموجی استفاده کن ولی زیاده‌روی نکن"""
 
 _site_content_cache = None
-_cache_time = 0
-CACHE_TTL = 3600
+
+def reset_cache():
+    global _site_content_cache
+    _site_content_cache = None
 
 async def get_site_context():
-    global _site_content_cache, _cache_time
-    try:
-        if not _site_content_cache or time.time() - _cache_time > CACHE_TTL:
-            content = await get_all_site_content()
-            logging.info(f"Site content loaded: {len(content)} chars")
-            _site_content_cache = content
-            _cache_time = time.time()
-        return _site_content_cache
-    except Exception as e:
-        logging.error(f"خطا در دریافت اطلاعات سایت: {e}")
-        return None
-
-def filter_relevant_products(site_context: str, user_message: str) -> str:
-    """فقط محصولات مرتبط با سوال کاربر رو برمیگردونه"""
-    lines = site_context.split('\n')
-    
-    # کلمات کلیدی از سوال کاربر
-    msg_words = set(user_message.replace('،', ' ').replace('؟', ' ').split())
-    
-    # هدر و دسته‌بندی‌ها رو نگه دار
-    header_lines = []
-    product_lines = []
-    in_products = False
-    
-    for line in lines:
-        if line.startswith('محصولات:'):
-            in_products = True
-            header_lines.append(line)
-            continue
-        if not in_products:
-            header_lines.append(line)
-            continue
-        
-        # اگه محصول مربوطه یا سوال کلی هست اضافه کن
-        if any(word in line for word in msg_words if len(word) > 2):
-            product_lines.append(line)
-    
-    # اگه هیچ محصول مرتبطی پیدا نشد، اول 5 محصول رو بفرست
-    if not product_lines:
-        all_products = [l for l in lines if l.startswith('- ')]
-        product_lines = all_products[:5]
-    
-    result = '\n'.join(header_lines) + '\n' + '\n'.join(product_lines)
-    logging.info(f"Filtered context: {len(result)} chars (from {len(site_context)})")
-    return result
-
-def needs_product_context(message: str) -> bool:
-    message_lower = message.lower()
-    return any(keyword in message_lower for keyword in PRODUCT_KEYWORDS)
+    global _site_content_cache
+    if not _site_content_cache:
+        try:
+            _site_content_cache = await get_all_site_content()
+            print(f"✅ اطلاعات سایت لود شد")
+        except Exception as e:
+            print(f"❌ خطا در لود اطلاعات سایت: {e}")
+            _site_content_cache = "اطلاعات محصولات در دسترس نیست."
+    return _site_content_cache
 
 async def ask_ai(user_message: str, conversation_history: list = None) -> str:
     try:
-        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+        site_context = await get_site_context()
+
+        # اطلاعات محصولات فقط یکبار در system instruction میره نه در هر پیام
+        full_system = SYSTEM_PROMPT + f"\n\n## اطلاعات محصولات فروشگاه:\n{site_context}"
+
+        contents = []
 
         if conversation_history:
-            messages.extend(conversation_history[-4:])  # فقط 4 پیام آخر
+            for msg in conversation_history[-6:]:
+                role = "user" if msg.get("role") == "user" else "model"
+                content = str(msg.get("content", ""))
+                contents.append({
+                    "role": role,
+                    "parts": [{"text": content}]
+                })
 
-        if needs_product_context(user_message):
-            site_context = await get_site_context()
-            if site_context:
-                # فقط محصولات مرتبط رو بفرست
-                relevant_context = filter_relevant_products(site_context, user_message)
-                user_content = f"محصولات فروشگاه:\n{relevant_context}\n\nسوال: {user_message}"
-            else:
-                user_content = user_message
-        else:
-            user_content = user_message
-
-        messages.append({"role": "user", "content": user_content})
-
-        headers = {
-            "Authorization": f"Bearer {AVALAI_API_KEY}",
-            "Content-Type": "application/json"
-        }
+        contents.append({
+            "role": "user",
+            "parts": [{"text": str(user_message)}]
+        })
 
         payload = {
-            "model": "gpt-4o-mini",
-            "messages": messages,
-            "max_tokens": 350
+            "system_instruction": {
+                "parts": [{"text": full_system}]
+            },
+            "contents": contents,
+            "generationConfig": {
+                "maxOutputTokens": 2000,
+                "temperature": 0.8
+            }
         }
+
+        params = {"key": GEMINI_API_KEY}
 
         async with aiohttp.ClientSession() as session:
             async with session.post(
-                "https://api.avalai.ir/v1/chat/completions",
+                GEMINI_URL,
                 json=payload,
-                headers=headers,
-                timeout=aiohttp.ClientTimeout(total=30)
+                params=params,
+                timeout=aiohttp.ClientTimeout(total=90, connect=15)
             ) as r:
                 if r.status == 200:
                     data = await r.json()
-                    return data["choices"][0]["message"]["content"]
+                    return data["candidates"][0]["content"]["parts"][0]["text"]
                 else:
-                    error_text = await r.text()
-                    logging.error(f"Avalai API error {r.status}: {error_text}")
-                    return "متأسفم، در حال حاضر نمی‌توانم پاسخ دهم. لطفاً با پشتیبانی تماس بگیرید."
+                    error = await r.text()
+                    print(f"Gemini Error {r.status}: {error}")
+                    return "متأسفم، الان نمیتونم جواب بدم. با پشتیبانی تماس بگیر 🙏"
+
     except Exception as e:
-        logging.error(f"AI Error: {e}")
-        return "متأسفم، در حال حاضر نمی‌توانم پاسخ دهم. لطفاً با پشتیبانی تماس بگیرید."
+        print(f"AI Error: \n{traceback.format_exc()}")
+        return "یه مشکلی پیش اومد! با شماره ۰۵۶۳۲۰۱۷۳۲۳ تماس بگیر 🙏"
